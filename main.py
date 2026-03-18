@@ -1,15 +1,21 @@
 from contextlib import asynccontextmanager
 from typing import Annotated
-from datetime import date, datetime
-from datetime import date, datetime, time, timedelta
+from datetime import  datetime
+from datetime import  time, timedelta
+from os import getenv
 from enum import Enum
 
 from pydantic import BaseModel
+from sqlalchemy.engine import Engine
 
-from schema import ExerciseBase, Exercise, ExerciseCreate, ExerciseName, ExerciseType, ExerciseNameCreate, DB
-from fastapi import Depends, FastAPI, HTTPException, Query
-from sqlmodel import Field, Session, SQLModel, create_engine, select, table
+from schema import  Exercise, ExerciseCreate, ExerciseName, DB
+from fastapi import Depends, FastAPI 
+from sqlmodel import  Session,  create_engine, select
 
+
+class DBPlatformName(Enum) :
+    sqlite = "sqlite"
+    postgres = "postgres"
 
 
 
@@ -17,18 +23,22 @@ from sqlmodel import Field, Session, SQLModel, create_engine, select, table
 ##############
 ##### DB #####
 ##############
-sqlite_file_name = "database.db"
+db_platform: DBPlatformName = DBPlatformName(getenv("DB_PLATFORM", "sqlite"))
+
+sqlite_file_name:str = getenv("SQLITE_FILE", "database.db")
 sqlite_url = f"sqlite:///{sqlite_file_name}"
 
 connect_args = {"check_same_thread": False}
-engine = create_engine(sqlite_url, connect_args=connect_args)
+engine: Engine
 
-# def create_db_and_tables():
-#    SQLModel.metadata.create_all(engine) 
-#
-# def get_session():
-#     with Session(engine) as session:
-#         yield session
+if db_platform == DBPlatformName.postgres:
+    pass
+    # engine = create_engine(postgres_url, connect_args=)
+    engine = create_engine(sqlite_url, connect_args=connect_args)
+else:
+    engine = create_engine(sqlite_url, connect_args=connect_args)
+
+
 
 
 

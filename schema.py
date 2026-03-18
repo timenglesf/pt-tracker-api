@@ -5,9 +5,8 @@ from enum  import Enum
 from sqlalchemy import Engine
 
 
-from fastapi import Depends, FastAPI, HTTPException, Query
-from sqlalchemy.orm import session
-from sqlmodel import Field, Session, SQLModel, create_engine, select, table
+from fastapi import Depends
+from sqlmodel import Field, Session, SQLModel
 
 class ExerciseUnit(Enum):
     seconds="seconds"
@@ -31,7 +30,7 @@ class ExerciseBase(SQLModel):
     unit: ExerciseUnit
     value: int = 0
     note: str | None = None
-    #TODO: add distance
+    distance: float | None = None
 
 # Passing in ExerciseBase, which is a SQLModel allows this to
 # inhert SQLModel
