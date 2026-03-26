@@ -9,8 +9,9 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel
 from sqlalchemy.engine import Engine
 from sqlmodel import Session, create_engine, select
+from dotenv import load_dotenv
 
-from schema import DB, Exercise, ExerciseCreate, ExerciseName
+from schema import DB, Exercise, ExerciseCreate, ExerciseName, ExerciseNameDisplay
 
 
 class DBPlatformName(Enum):
@@ -18,6 +19,7 @@ class DBPlatformName(Enum):
     postgres = "postgres"
 
 
+load_dotenv()
 ##############
 ##### DB #####
 ##############
@@ -26,13 +28,23 @@ db_platform: DBPlatformName = DBPlatformName(getenv("DB_PLATFORM", "sqlite"))
 sqlite_file_name: str = getenv("SQLITE_FILE", "database.db")
 sqlite_url = f"sqlite:///{sqlite_file_name}"
 
+postgres_host = getenv("POSTGRES_HOST")
+host = "aws-0-us-west-2.pooler.supabase.com"
+postgres_port = getenv("POSTGRES_PORT")
+port = 6543
+database = "postgres"
+postgres_user = getenv("POSTGRES_USER")
+user = "postgres.yghsngosgtbgtgquxixz"
+
+
+postgres_uri = f"postgresql://{user}:jbWkttG3YmVmdHEI@{host}:{port}/{database}"
+
+
 connect_args = {"check_same_thread": False}
 engine: Engine
 
 if db_platform == DBPlatformName.postgres:
-    pass
-    # engine = create_engine(postgres_url, connect_args=)
-    engine = create_engine(sqlite_url, connect_args=connect_args)
+    engine = create_engine(postgres_uri)
 else:
     engine = create_engine(sqlite_url, connect_args=connect_args)
 
@@ -88,6 +100,12 @@ def create_exercise(
     exercise_req: ExerciseCreate,
     session: SessionDep,
 ):
+    if exercise_req.exercise_name.value == "run" and exercise_req.distance is None:
+        print(exercise_req.distance)
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="distance field required",
+        )
     return db.add_exercise_row(exercise_req=exercise_req, session=session)
 
 
@@ -127,3 +145,11 @@ def read_exercises(
 
     exercises = session.exec(statement).all()
     return list(exercises)
+
+
+@app.get(
+    "/names/",
+    dependencies=[Depends(respond_invalid_tkn)],
+)
+def read_exercise_names():
+    return list(ExerciseNameDisplay)
